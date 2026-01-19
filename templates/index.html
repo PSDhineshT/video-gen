@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Generator - Head Motion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .upload-area {
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #3b82f6;
+            background-color: #f0f9ff;
+        }
+        .upload-area.dragover {
+            border-color: #3b82f6;
+            background-color: #dbeafe;
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .file-preview {
+            max-height: 200px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-video text-blue-600 mr-2"></i>
+                AI Video Generator
+            </h1>
+            <p class="text-gray-600">Generate realistic videos with head motion from images and audio</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bg-white rounded-lg shadow-lg p-6">
+            <!-- Upload Section -->
+            <div id="uploadSection" class="space-y-6">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Image Upload -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">
+                            <i class="fas fa-image mr-1"></i> Image File
+                        </label>
+                        <div id="imageUploadArea" class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-gray-600">Drop image here or click to browse</p>
+                            <p class="text-xs text-gray-500 mt-1">PNG, JPG, GIF up to 100MB</p>
+                            <input type="file" id="imageInput" accept="image/*" class="hidden">
+                        </div>
+                        <div id="imagePreview" class="hidden file-preview rounded-lg overflow-hidden"></div>
+                    </div>
+
+                    <!-- Audio Upload -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">
+                            <i class="fas fa-music mr-1"></i> Audio File
+                        </label>
+                        <div id="audioUploadArea" class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-gray-600">Drop audio here or click to browse</p>
+                            <p class="text-xs text-gray-500 mt-1">WAV, MP3, FLAC up to 100MB</p>
+                            <input type="file" id="audioInput" accept="audio/*" class="hidden">
+                        </div>
+                        <div id="audioPreview" class="hidden file-preview rounded-lg bg-gray-50 p-3"></div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="border-t pt-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                        <i class="fas fa-cog mr-1"></i> Settings
+                    </h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fpsInput" class="block text-sm font-medium text-gray-700 mb-1">
+                                Frame Rate (FPS)
+                            </label>
+                            <select id="fpsInput" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="24">24 FPS</option>
+                                <option value="30" selected>30 FPS</option>
+                                <option value="60">60 FPS</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="durationInput" class="block text-sm font-medium text-gray-700 mb-1">
+                                Duration (seconds, optional)
+                            </label>
+                            <input type="number" id="durationInput" placeholder="Auto-detect from audio" min="1" max="300" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="text-center">
+                    <button id="generateBtn" disabled 
+                            class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold disabled:bg-gray-400 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-magic mr-2"></i> Generate Video
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Section -->
+            <div id="progressSection" class="hidden space-y-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-blue-800">
+                            <i class="fas fa-spinner fa-spin mr-1"></i> Generating video...
+                        </span>
+                        <span id="progressText" class="text-sm text-blue-600">0%</span>
+                    </div>
+                    <div class="w-full bg-blue-200 rounded-full h-2">
+                        <div id="progressBar" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div id="statusMessage" class="text-sm text-gray-600"></div>
+            </div>
+
+            <!-- Result Section -->
+            <div id="resultSection" class="hidden space-y-4">
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-green-800 mb-2">
+                        <i class="fas fa-check-circle mr-1"></i> Video Generated Successfully!
+                    </h3>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button id="downloadBtn" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                            <i class="fas fa-download mr-2"></i> Download Video
+                        </button>
+                        <button id="newVideoBtn" class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i> Create New Video
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Video Preview -->
+                <div id="videoPreview" class="rounded-lg overflow-hidden bg-black">
+                    <video id="previewVideo" controls class="w-full"></video>
+                </div>
+            </div>
+
+            <!-- Error Section -->
+            <div id="errorSection" class="hidden">
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-red-800 mb-2">
+                        <i class="fas fa-exclamation-circle mr-1"></i> Error
+                    </h3>
+                    <p id="errorMessage" class="text-red-600"></p>
+                    <button id="retryBtn" class="mt-3 bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-redo mr-2"></i> Try Again
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Features Section -->
+        <section class="mt-12 grid md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-lg shadow p-6 text-center">
+                <i class="fas fa-head-side text-3xl text-blue-600 mb-3"></i>
+                <h3 class="font-semibold text-gray-800 mb-2">Natural Head Motion</h3>
+                <p class="text-sm text-gray-600">Realistic head movements synchronized with audio patterns</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 text-center">
+                <i class="fas fa-comments text-3xl text-green-600 mb-3"></i>
+                <h3 class="font-semibold text-gray-800 mb-2">Lip Synchronization</h3>
+                <p class="text-sm text-gray-600">Accurate lip-sync based on audio intensity and features</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 text-center">
+                <i class="fas fa-bolt text-3xl text-purple-600 mb-3"></i>
+                <h3 class="font-semibold text-gray-800 mb-2">Fast Processing</h3>
+                <p class="text-sm text-gray-600">Quick video generation with optimized algorithms</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let currentJobId = null;
+        let progressInterval = null;
+
+        // File upload handling
+        const imageUploadArea = document.getElementById('imageUploadArea');
+        const audioUploadArea = document.getElementById('audioUploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const audioInput = document.getElementById('audioInput');
+        const generateBtn = document.getElementById('generateBtn');
+
+        // Drag and drop
+        function setupDragDrop(area, input) {
+            area.addEventListener('click', () => input.click());
+            
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.classList.add('dragover');
+            });
+            
+            area.addEventListener('dragleave', () => {
+                area.classList.remove('dragover');
+            });
+            
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                area.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    input.files = files;
+                    handleFileSelect(input);
+                }
+            });
+        }
+
+        setupDragDrop(imageUploadArea, imageInput);
+        setupDragDrop(audioUploadArea, audioInput);
+
+        // File selection handling
+        imageInput.addEventListener('change', () => handleFileSelect(imageInput));
+        audioInput.addEventListener('change', () => handleFileSelect(audioInput));
+
+        function handleFileSelect(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const isImage = input === imageInput;
+            const previewId = isImage ? 'imagePreview' : 'audioPreview';
+
+            if (isImage) {
+                // Show image preview
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('imagePreview').innerHTML = 
+                        `<img src="${e.target.result}" alt="Preview" class="w-full h-auto">`;
+                    document.getElementById('imagePreview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // Show audio info
+                document.getElementById('audioPreview').innerHTML = 
+                    `<div class="flex items-center">
+                        <i class="fas fa-file-audio text-2xl text-blue-600 mr-3"></i>
+                        <div>
+                            <p class="font-medium text-gray-800">${file.name}</p>
+                            <p class="text-sm text-gray-600">${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                        </div>
+                    </div>`;
+                document.getElementById('audioPreview').classList.remove('hidden');
+            }
+
+            checkGenerateButton();
+        }
+
+        function checkGenerateButton() {
+            const hasImage = imageInput.files.length > 0;
+            const hasAudio = audioInput.files.length > 0;
+            generateBtn.disabled = !(hasImage && hasAudio);
+        }
+
+        // Video generation
+        generateBtn.addEventListener('click', async () => {
+            const formData = new FormData();
+            formData.append('image', imageInput.files[0]);
+            formData.append('audio', audioInput.files[0]);
+            formData.append('fps', document.getElementById('fpsInput').value);
+            
+            const duration = document.getElementById('durationInput').value;
+            if (duration) {
+                formData.append('duration', duration);
+            }
+
+            try {
+                // Show progress section
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('progressSection').classList.remove('hidden');
+                document.getElementById('resultSection').classList.add('hidden');
+                document.getElementById('errorSection').classList.add('hidden');
+
+                // Start generation
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to start video generation');
+                }
+
+                const result = await response.json();
+                currentJobId = result.job_id;
+                
+                // Start polling for progress
+                startProgressPolling();
+
+            } catch (error) {
+                showError(error.message);
+            }
+        });
+
+        function startProgressPolling() {
+            progressInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/status/${currentJobId}`);
+                    const status = await response.json();
+
+                    updateProgress(status.progress, status.status);
+
+                    if (status.status === 'completed') {
+                        clearInterval(progressInterval);
+                        showResult(currentJobId);
+                    } else if (status.status === 'failed') {
+                        clearInterval(progressInterval);
+                        showError(status.error || 'Video generation failed');
+                    }
+                } catch (error) {
+                    clearInterval(progressInterval);
+                    showError('Failed to check progress');
+                }
+            }, 1000);
+        }
+
+        function updateProgress(progress, status) {
+            document.getElementById('progressBar').style.width = `${progress}%`;
+            document.getElementById('progressText').textContent = `${Math.round(progress)}%`;
+            
+            let statusText = 'Processing...';
+            if (status === 'queued') statusText = 'Queued...';
+            else if (status === 'processing') statusText = 'Generating video...';
+            
+            document.getElementById('statusMessage').textContent = statusText;
+        }
+
+        function showResult(jobId) {
+            document.getElementById('progressSection').classList.add('hidden');
+            document.getElementById('resultSection').classList.remove('hidden');
+            
+            // Set download button
+            document.getElementById('downloadBtn').onclick = () => {
+                window.location.href = `/download/${jobId}`;
+            };
+
+            // Load video preview
+            const video = document.getElementById('previewVideo');
+            video.src = `/download/${jobId}`;
+        }
+
+        function showError(message) {
+            document.getElementById('progressSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = message;
+        }
+
+        // Button handlers
+        document.getElementById('newVideoBtn').addEventListener('click', () => {
+            resetForm();
+        });
+
+        document.getElementById('retryBtn').addEventListener('click', () => {
+            resetForm();
+        });
+
+        function resetForm() {
+            // Reset form
+            imageInput.value = '';
+            audioInput.value = '';
+            document.getElementById('imagePreview').classList.add('hidden');
+            document.getElementById('audioPreview').classList.add('hidden');
+            document.getElementById('durationInput').value = '';
+            
+            // Reset sections
+            document.getElementById('uploadSection').classList.remove('hidden');
+            document.getElementById('progressSection').classList.add('hidden');
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('errorSection').classList.add('hidden');
+            
+            // Reset button
+            generateBtn.disabled = true;
+            
+            // Clear job
+            currentJobId = null;
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+        }
+    </script>
+</body>
+</html>

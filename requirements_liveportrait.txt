@@ -1,0 +1,33 @@
+# LivePortrait Dependencies
+# These are the core dependencies needed for LivePortrait integration
+# Install with: pip install -r requirements_liveportrait.txt
+
+# Core dependencies (from LivePortrait)
+torch>=2.0.0
+torchvision>=0.15.0
+torchaudio>=2.0.0
+numpy>=1.23.0
+opencv-python>=4.8.0
+pillow>=10.0.0
+pyyaml>=6.0
+tqdm>=4.65.0
+scikit-image>=0.21.0
+imageio>=2.31.0
+imageio-ffmpeg>=0.4.8
+
+# Face detection and landmarks
+face-alignment>=1.3.5
+mediapipe>=0.10.0
+
+# Additional utilities
+tyro>=0.5.0
+gradio>=4.0.0
+
+# For downloading pretrained weights
+huggingface-hub>=0.16.0
+
+# Note: For specific CUDA versions, install PyTorch separately:
+# CUDA 11.8: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+# CUDA 12.1: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+# CPU only: pip install torch torchvision torchaudio
+# macOS (Apple Silicon): pip install torch torchvision torchaudio
